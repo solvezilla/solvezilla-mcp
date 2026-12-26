@@ -15,6 +15,7 @@ import time
 from collections import deque
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib.metadata import PackageNotFoundError, version
 from typing import Any
 from urllib.parse import urlparse
 
@@ -80,10 +81,24 @@ def _local_ai_and_pro_options() -> dict[str, Any]:
     }
 
 
+def _worker_versions() -> dict[str, str | None]:
+    """Keep deployed package versions distinct from the HTTP server version."""
+    versions: dict[str, str | None] = {"solver_version": None, "checker_version": None}
+    if WORKER_PYTHON != sys.executable:
+        return versions
+    for field, package in (("solver_version", "solvezilla"), ("checker_version", "solvezilla-checker")):
+        try:
+            versions[field] = version(package)
+        except PackageNotFoundError:
+            pass
+    return versions
+
+
 def _pricing_and_limits_payload() -> dict[str, Any]:
     return {
         "service": "SolveZilla Hosted Free MCP & OpenAPI Solver",
         "version": __version__,
+        **_worker_versions(),
         "exact_verification": "Independent exact rational verification powered by Apache-2.0 solvezilla-checker",
         "free_hosted_limits": {
             "max_variables": 2000,
@@ -667,7 +682,10 @@ class SolveZillaMCPHandler(BaseHTTPRequestHandler):
         if path == "/":
             self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", LANDING_HTML.encode("utf-8"))
         elif path == "/healthz":
-            self._send_json(HTTPStatus.OK, {"ok": True, "service": SERVER_NAME, "version": __version__})
+            self._send_json(
+                HTTPStatus.OK,
+                {"ok": True, "service": SERVER_NAME, "version": __version__, **_worker_versions()},
+            )
         elif path in (
             "/favicon.ico",
             "/favicon.png",

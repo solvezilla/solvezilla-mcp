@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import threading
 import urllib.error
 import urllib.request
@@ -9,6 +10,7 @@ from http.server import ThreadingHTTPServer
 
 import pytest
 
+from solvezilla_mcp import server
 from solvezilla_mcp.server import SolveZillaMCPHandler
 
 
@@ -53,6 +55,32 @@ def test_discovery_and_openapi(live_server: str):
     assert code == 200
     assert lim["free_hosted_limits"]["max_variables"] == 2000
     assert "$99/mo" in lim["upgrade_options"]["self_hosted_pro"]["price"]
+
+
+def test_deployed_package_versions(live_server: str, monkeypatch):
+    monkeypatch.setattr(server, "WORKER_PYTHON", sys.executable)
+    monkeypatch.setattr(server, "version", {"solvezilla": "1.2.3", "solvezilla-checker": "1.2.4"}.__getitem__)
+    for path in ("/healthz", "/v1/limits"):
+        code, info = _http_json(live_server + path)
+        assert code == 200
+        assert info["version"] == server.__version__
+        assert info["solver_version"] == "1.2.3"
+        assert info["checker_version"] == "1.2.4"
+    limits = server._run_sandboxed_worker("get_pricing_and_limits", {})
+    assert limits["solver_version"] == "1.2.3" and limits["checker_version"] == "1.2.4"
+    monkeypatch.setattr(server, "WORKER_PYTHON", "/other/venv/bin/python")
+    assert server._worker_versions() == {"solver_version": None, "checker_version": None}
+
+
+def test_missing_standalone_metadata(monkeypatch):
+    def lookup(name):
+        if name == "solvezilla":
+            return "1.2.3"
+        raise server.PackageNotFoundError(name)
+
+    monkeypatch.setattr(server, "WORKER_PYTHON", sys.executable)
+    monkeypatch.setattr(server, "version", lookup)
+    assert server._worker_versions() == {"solver_version": "1.2.3", "checker_version": None}
 
 
 def test_mcp_lifecycle_and_exact_mip_solve(live_server: str):
