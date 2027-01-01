@@ -3,7 +3,7 @@
   "name": "com.solvezilla/solvezilla-mcp",
   "title": "SolveZilla",
   "description": "Exact-certified LP, MIP, and Convex QP solver with independent rational proof verification.",
-  "version": "1.0.26",
+  "version": "1.0.27",
   "repository": {
     "url": "https://github.com/solvezilla/solvezilla-mcp",
     "source": "github"

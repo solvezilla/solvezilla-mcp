@@ -6,7 +6,7 @@
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/opt/solvezilla-mcp}"
-SOLVEZILLA_VERSION="${SOLVEZILLA_VERSION:-1.0.26}"
+SOLVEZILLA_VERSION="${SOLVEZILLA_VERSION:-1.0.27}"
 DOMAIN="${DOMAIN:-mcp.solvezilla.com}"
 
 echo "==> Installing SolveZilla Free MCP Server (${SOLVEZILLA_VERSION}) for ${DOMAIN}"
